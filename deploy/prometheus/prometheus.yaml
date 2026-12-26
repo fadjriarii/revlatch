@@ -1,0 +1,73 @@
+# Static targets: no service discovery needed, so no RBAC for Prometheus.
+# No alert rules yet, on purpose: the owner writes them (see the ops-drill skill).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus
+  namespace: revlatch-demo
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 5s
+    alerting:
+      alertmanagers:
+        - static_configs:
+            - targets: [alertmanager:9093]
+    scrape_configs:
+      - job_name: demo-app
+        # Prometheus 3 rejects scrapes without a recognized Content-Type (busybox httpd).
+        fallback_scrape_protocol: PrometheusText0.0.4
+        static_configs:
+          - targets: [demo-app:8080]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: revlatch-demo
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: prometheus}
+  template:
+    metadata:
+      labels: {app: prometheus}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 65534, fsGroup: 65534}
+      containers:
+        - name: prometheus
+          image: quay.io/prometheus/prometheus:v3.17.0
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time=2h
+          ports: [{containerPort: 9090}]
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9090}
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus}
+            - {name: data, mountPath: /prometheus}
+      volumes:
+        - name: config
+          configMap: {name: prometheus}
+        - name: data
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: revlatch-demo
+spec:
+  selector: {app: prometheus}
+  ports: [{port: 9090, targetPort: 9090}]

@@ -1,0 +1,6 @@
+/target
+/results
+*.tar
+*.kubeconfig
+.env
+.claude/settings.local.json

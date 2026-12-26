@@ -1,0 +1,22 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"DemoAppHighErrorRate\"}",
+  "status": "firing",
+  "receiver": "revlatch",
+  "groupLabels": {"alertname": "DemoAppHighErrorRate"},
+  "commonLabels": {"alertname": "DemoAppHighErrorRate", "namespace": "revlatch-demo", "deployment": "demo-app", "severity": "critical"},
+  "commonAnnotations": {"summary": "demo-app error rate is high"},
+  "externalURL": "http://alertmanager:9093",
+  "truncatedAlerts": 0,
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {"alertname": "DemoAppHighErrorRate", "namespace": "revlatch-demo", "deployment": "demo-app", "severity": "critical"},
+      "annotations": {"summary": "demo-app error rate is high"},
+      "startsAt": "2026-01-01T00:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus:9090/graph",
+      "fingerprint": "0000000000000001"
+    }
+  ]
+}

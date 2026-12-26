@@ -1,0 +1,43 @@
+# Single namespace, no ClusterRole. No secrets, exec or delete.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: revlatch
+  namespace: revlatch-demo
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: revlatch
+  namespace: revlatch-demo
+rules:
+  # list/watch cannot be restricted by resourceNames in the usual way, so reads cover the namespace.
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods, events]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  # The only write permission. Deliberately patch only (no update/PUT).
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [demo-app]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: revlatch
+  namespace: revlatch-demo
+subjects:
+  - kind: ServiceAccount
+    name: revlatch
+    namespace: revlatch-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: revlatch
