@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Day 0 steps that need root. Run from the repository root: sudo bash scripts/day0-root.sh
-# Safe to re-run. Stops on error. k3s is always stopped when the script ends (also on failure).
+# Safe to re-run only from a stopped k3s: exits early if k3s is active or leftover k3s/k3s-shim processes are running.
+# Stops on error. k3s is always stopped when the script ends (also on failure).
 # Optional variables: JOBS (cargo, default 2), SETTLE (seconds to wait before measuring, default 180).
 set -Eeuo pipefail
 
@@ -13,6 +14,11 @@ IMAGE=localhost/revlatch/demo-app:v0
 die() { echo "FAILED: $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "run with sudo"
 [[ -n ${SUDO_USER:-} && $SUDO_USER != root ]] || die "run through sudo from a regular user (SUDO_USER is empty/root)"
+if systemctl is-active --quiet k3s ||
+  pgrep -f '(^|/)k3s (server|agent)( |$)|containerd-shim-k3s-v2' >/dev/null; then
+  echo "k3s is already active or leftover k3s/k3s-shim processes are running; stop them first (sudo /usr/local/bin/k3s-killall.sh) before running this script" >&2
+  exit 1
+fi
 
 cd "$(dirname "$(realpath "$0")")/.."
 USER_HOME=$(getent passwd "$SUDO_USER" | cut -d: -f6)

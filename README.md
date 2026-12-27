@@ -74,7 +74,7 @@ What it does:
 - deploys `demo-app`, RBAC, Prometheus and Alertmanager into the `revlatch-demo` namespace, then checks RBAC;
 - measures memory and `cargo build`, writes the results to `results/`, then **stops k3s**.
 
-While running, k3s changes some runtime sysctls and iptables rules. If a different k3s version is already present, the script stops. The script is designed to be safe to re-run, but re-running it is **untested**.
+While running, k3s changes some runtime sysctls and iptables rules. If a different k3s version is already present, the script stops. If k3s is already active or leftover k3s/k3s-shim processes are running, the script exits early without changing anything; stop them first (`sudo /usr/local/bin/k3s-killall.sh`). The early-exit guard was tested only in a bwrap sandbox (stubbed systemctl/k3s/killall, fake uid 0). The script is designed to be safe to re-run from a stopped k3s, but re-running it is **untested**.
 
 Options: `sudo JOBS=4 SETTLE=300 bash scripts/day0-root.sh` (**untested**; defaults are `JOBS=2`, `SETTLE=180`).
 
